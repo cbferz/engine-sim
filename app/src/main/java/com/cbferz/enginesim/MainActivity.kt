@@ -49,7 +49,7 @@ private fun EngineScreen() {
     var rpm by remember { mutableFloatStateOf(850f) }
     var speed by remember { mutableFloatStateOf(0f) }
     var gear by remember { mutableStateOf("P") }
-    var temperature by remember { mutableFloatStateOf( ДUMMY ) }
+    var temperature by remember { mutableFloatStateOf(22f) }
     var fuel by remember { mutableFloatStateOf(78f) }
 
     LaunchedEffect(running, throttle, brake, gear) {
@@ -59,8 +59,8 @@ private fun EngineScreen() {
             rpm += (targetRpm - rpm) * (if (running) 0.075f else 0.12f)
             val drive = if (gear == "D") 1f else if (gear == "R") -0.55f else 0f
             val acceleration = drive * (throttle * (rpm / 6500f) * 34f) - brake * 62f - speed * 0.055f
-            speed = (speed + acceleration * dt).coerceIn(0f, 240f)
-            if (gear == "R" && speed > 0f) speed = (speed - throttle * 0.35f).coerceAtLeast(0f)
+            speed = (speed + acceleration * dt).coerceIn(-60f, 240f)
+            
             temperature = (temperature + (if (running) 0.012f + throttle * 0.025f else -0.035f)).coerceIn(20f, 120f)
             if (running && throttle > 0.05f) fuel = (fuel - throttle * 0.0012f).coerceAtLeast(0f)
             delay(50)
@@ -83,7 +83,7 @@ private fun EngineScreen() {
         Spacer(Modifier.height(18.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Gauge("RPM", rpm.toInt().toString(), "x1000", rpm / 7000f, Modifier.weight(1f), Orange)
-            Gauge("SPEED", speed.toInt().toString(), "km/h", speed / 240f, Modifier.weight(1f), Cyan)
+            Gauge("SPEED", kotlin.math.abs(speed).toInt().toString(), "km/h", kotlin.math.abs(speed) / 240f, Modifier.weight(1f), Cyan)
         }
         Spacer(Modifier.height(14.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
