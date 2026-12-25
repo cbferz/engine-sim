@@ -6,6 +6,8 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -13,6 +15,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -68,7 +72,7 @@ private fun EngineScreen() {
     }
 
     Column(
-        Modifier.fillMaxSize().background(Bg).padding(horizontal = 18.dp, vertical = 12.dp),
+        Modifier.fillMaxSize().background(Bg).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
@@ -85,6 +89,8 @@ private fun EngineScreen() {
             Gauge("RPM", rpm.toInt().toString(), "x1000", rpm / 7000f, Modifier.weight(1f), Orange)
             Gauge("SPEED", kotlin.math.abs(speed).toInt().toString(), "km/h", kotlin.math.abs(speed) / 240f, Modifier.weight(1f), Cyan)
         }
+        Spacer(Modifier.height(14.dp))
+        EngineVisual(rpm = rpm, running = running)
         Spacer(Modifier.height(14.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             InfoTile("ENGINE TEMP", "${temperature.toInt()}°C", if (temperature > 105) Red else Orange, Modifier.weight(1f))
@@ -126,6 +132,58 @@ private fun EngineScreen() {
         }
         Spacer(Modifier.weight(1f))
         Text("SIMULATION • NOT A REAL VEHICLE", color = Color(0xFF526071), fontSize = 9.sp, letterSpacing = 1.5.sp)
+    }
+}
+
+@Composable
+private fun EngineVisual(rpm: Float, running: Boolean) {
+    var phase by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(rpm, running) {
+        while (true) {
+            if (running) phase = (phase + (rpm / 60f * 6.28318f * 0.05f)) % 6.28318f
+            delay(50)
+        }
+    }
+    Surface(color = Panel, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("ENGINE CUTAWAY • INLINE-4", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                Text(if (running) "● LIVE" else "○ STOPPED", color = if (running) Color(0xFF52E0A0) else Red, fontSize = 9.sp)
+            }
+            Spacer(Modifier.height(8.dp))
+            Canvas(Modifier.fillMaxWidth().height(166.dp)) {
+                val w = size.width
+                val h = size.height
+                val left = w * 0.055f
+                val gap = w * 0.025f
+                val cw = (w - left * 2 - gap * 3) / 4f
+                val top = h * 0.10f
+                val cylinderH = h * 0.53f
+                val crankY = h * 0.84f
+                val stroke = h * 0.31f
+                val colors = listOf(Color(0xFF63788D), Color(0xFF8296A8), Color(0xFF63788D), Color(0xFF8296A8))
+                drawRoundRect(Color(0xFF293747), Offset(left - 5f, top - 4f), Size(w - 2 * left + 10f, cylinderH + h * 0.22f), CornerRadius(12f))
+                for (i in 0..3) {
+                    val x = left + i * (cw + gap)
+                    drawRoundRect(Color(0xFF111923), Offset(x, top), Size(cw, cylinderH), CornerRadius(7f))
+                    drawRoundRect(Color(0xFF53677B), Offset(x + 5f, top + 5f), Size(cw - 10f, cylinderH - 10f), CornerRadius(5f))
+                    val angle = phase + i * Math.PI.toFloat()
+                    val pistonY = top + cylinderH * 0.40f + kotlin.math.cos(angle) * stroke * 0.38f
+                    val valveX1 = x + cw * 0.27f
+                    val valveX2 = x + cw * 0.73f
+                    drawLine(Color(0xFFB8C6D3), Offset(valveX1, top - 1f), Offset(valveX1 + 3f, top + 17f), 4f, cap = StrokeCap.Round)
+                    drawLine(Color(0xFFB8C6D3), Offset(valveX2, top - 1f), Offset(valveX2 - 3f, top + 17f), 4f, cap = StrokeCap.Round)
+                    drawLine(Orange, Offset(x + cw * 0.5f, top - 5f), Offset(x + cw * 0.5f, top + 12f), 3f, cap = StrokeCap.Round)
+                    drawRoundRect(colors[i], Offset(x + 5f, pistonY), Size(cw - 10f, h * 0.105f), CornerRadius(5f))
+                    drawLine(Color(0xFFCFD9E2), Offset(x + cw / 2f, pistonY + h * 0.105f), Offset(x + cw / 2f + kotlin.math.sin(angle) * cw * 0.16f, crankY - 5f), 5f, cap = StrokeCap.Round)
+                    drawCircle(Color(0xFFE0A85B), 5f, Offset(x + cw / 2f + kotlin.math.sin(angle) * cw * 0.16f, crankY - 5f))
+                }
+                drawLine(Color(0xFFB4C1CD), Offset(left + 8f, crankY), Offset(w - left - 8f, crankY), 7f, cap = StrokeCap.Round)
+                drawCircle(Color(0xFF566B80), h * 0.085f, Offset(w / 2f, crankY))
+                drawCircle(Color(0xFF17212D), h * 0.035f, Offset(w / 2f, crankY))
+            }
+            Text("Поршни • шатуны • коленвал • клапаны • свечи", color = Muted, fontSize = 9.sp)
+        }
     }
 }
 
