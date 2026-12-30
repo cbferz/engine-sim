@@ -18,7 +18,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.sceneview.SceneView
+import io.github.sceneview.rememberEngine
+import io.github.sceneview.rememberModelLoader
 import io.github.sceneview.rememberModelInstance
+import io.github.sceneview.rememberCameraNode
+import io.github.sceneview.rememberCameraManipulator
+import io.github.sceneview.rememberMainLightNode
+import io.github.sceneview.math.Position
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 
@@ -63,6 +69,10 @@ private fun EngineScreen() {
     var battery by remember { mutableFloatStateOf(12.6f) }
     var selectedModel by remember { mutableIntStateOf(0) }
     val currentModel = engineModels[selectedModel]
+    val sceneEngine = rememberEngine()
+    val sceneModelLoader = rememberModelLoader(sceneEngine)
+    val modelInstance = rememberModelInstance(sceneModelLoader, currentModel.url)
+    val cameraDistance = 3.2f
 
     LaunchedEffect(running, throttle, brake, gear) {
         while (true) {
@@ -139,10 +149,37 @@ private fun EngineScreen() {
                 shape = RoundedCornerShape(18.dp)
             ) {
                 Box(Modifier.fillMaxSize()) {
-                    SceneView(modifier = Modifier.fillMaxSize()) {
-                        rememberModelInstance(modelLoader, currentModel.url)?.let { instance ->
-                            ModelNode(modelInstance = instance, scaleToUnits = 1.35f, autoAnimate = true)
+                    SceneView(
+                        modifier = Modifier.fillMaxSize(),
+                        engine = sceneEngine,
+                        modelLoader = sceneModelLoader,
+                        cameraNode = rememberCameraNode(sceneEngine) {
+                            position = Position(z = cameraDistance)
+                        },
+                        cameraManipulator = rememberCameraManipulator(
+                            orbitHomePosition = Position(z = cameraDistance)
+                        ),
+                        mainLightNode = rememberMainLightNode(sceneEngine) {
+                            intensity = 100_000.0f
                         }
+                    ) {
+                        modelInstance?.let { instance ->
+                            ModelNode(
+                                modelInstance = instance,
+                                scaleToUnits = 1.55f,
+                                autoAnimate = true,
+                                centerOrigin = true
+                            )
+                        }
+                    }
+                    if (modelInstance == null) {
+                        Text(
+                            "LOADING 3D ENGINE…",
+                            color = Cyan,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.align(Alignment.Center)
+                        )
                     }
                     Text(
                         "DRAG TO ORBIT  •  PINCH TO ZOOM",
