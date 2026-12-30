@@ -117,7 +117,7 @@ private fun EngineScreen() {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Column {
                     Text("ENGINE SIM", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                    Text("INLINE-4 • REAL-TIME 3D ENGINE BAY", color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp)
+                    Text("REAL-TIME POWERTRAIN LAB", color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp)
                 }
                 Text("LIVE TELEMETRY", color = Green, fontSize = 9.sp, fontWeight = FontWeight.Bold)
             }
@@ -153,7 +153,7 @@ private fun EngineScreen() {
                 }
             }
             Text(
-                "${currentModel.name}  •  REALISTIC PBR MODEL  •  CC0 ASSET",
+                "${currentModel.name}  •  INTERACTIVE 3D ENGINE VIEW",
                 color = Muted,
                 fontSize = 8.sp,
                 letterSpacing = 1.sp,
