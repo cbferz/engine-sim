@@ -29,7 +29,15 @@ private val Orange = Color(0xFFFF9F43)
 private val Red = Color(0xFFFF5364)
 private val Green = Color(0xFF52E0A0)
 private val Muted = Color(0xFF8290A3)
-private const val ENGINE_MODEL_URL = "https://mint.gg/free-3d-models/download/four-cylinder-car-engine.glb"
+private data class EngineModel(val name: String, val url: String)
+private val engineModels = listOf(
+    EngineModel("I4", "https://mint.gg/free-3d-models/download/four-cylinder-car-engine.glb"),
+    EngineModel("V6", "https://mint.gg/free-3d-models/download/v6-car-engine.glb"),
+    EngineModel("V8", "https://mint.gg/free-3d-models/download/v8-engine-block.glb"),
+    EngineModel("I6 DIESEL", "https://mint.gg/free-3d-models/download/inline-six-diesel-engine.glb"),
+    EngineModel("BOXER", "https://mint.gg/free-3d-models/download/boxer-engine.glb"),
+    EngineModel("CUTAWAY", "https://mint.gg/free-3d-models/download/four-stroke-engine-cutaway.glb")
+)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -53,6 +61,8 @@ private fun EngineScreen() {
     var fuel by remember { mutableFloatStateOf(78f) }
     var oilPressure by remember { mutableFloatStateOf(1.2f) }
     var battery by remember { mutableFloatStateOf(12.6f) }
+    var selectedModel by remember { mutableIntStateOf(0) }
+    val currentModel = engineModels[selectedModel]
 
     LaunchedEffect(running, throttle, brake, gear) {
         while (true) {
@@ -111,6 +121,18 @@ private fun EngineScreen() {
                 }
                 Text("LIVE TELEMETRY", color = Green, fontSize = 9.sp, fontWeight = FontWeight.Bold)
             }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                engineModels.forEachIndexed { index, model ->
+                    TextButton(
+                        onClick = { selectedModel = index },
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                        colors = ButtonDefaults.textButtonColors(contentColor = if (selectedModel == index) Cyan else Muted),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(model.name, fontSize = 8.sp, fontWeight = if (selectedModel == index) FontWeight.Black else FontWeight.Medium, maxLines = 1)
+                    }
+                }
+            }
             Surface(
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 color = Panel,
@@ -118,7 +140,7 @@ private fun EngineScreen() {
             ) {
                 Box(Modifier.fillMaxSize()) {
                     SceneView(modifier = Modifier.fillMaxSize()) {
-                        rememberModelInstance(modelLoader, ENGINE_MODEL_URL)?.let { instance ->
+                        rememberModelInstance(modelLoader, currentModel.url)?.let { instance ->
                             ModelNode(modelInstance = instance, scaleToUnits = 1.35f, autoAnimate = true)
                         }
                     }
@@ -131,7 +153,7 @@ private fun EngineScreen() {
                 }
             }
             Text(
-                "REALISTIC PBR MODEL  •  4 CYLINDERS  •  CC0 ASSET",
+                "${currentModel.name}  •  REALISTIC PBR MODEL  •  CC0 ASSET",
                 color = Muted,
                 fontSize = 8.sp,
                 letterSpacing = 1.sp,
