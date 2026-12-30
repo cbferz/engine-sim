@@ -168,7 +168,6 @@ private fun EngineScreen() {
                                 modelInstance = instance,
                                 scaleToUnits = 1.55f,
                                 autoAnimate = true,
-                                centerOrigin = true
                             )
                         }
                     }
