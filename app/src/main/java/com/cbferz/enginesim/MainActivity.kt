@@ -11,6 +11,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -52,7 +54,7 @@ private fun EngineScreen() {
     var oilPressure by remember { mutableFloatStateOf(1.2f) }
     var battery by remember { mutableFloatStateOf(12.6f) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(running, throttle, brake, gear) {
         while (true) {
             val dt = 0.05f
             val targetRpm = if (running) 850f + throttle * 5650f else 0f
@@ -62,8 +64,9 @@ private fun EngineScreen() {
                 driveRatio * throttle * (0.72f + rpm / 6500f) * 23f
             } else 0f
             val rollingResistance = if (abs(speed) > 0.1f) 0.9f else 0f
-            val deceleration = brake * 38f
-            val acceleration = torque - (if (speed > 0) deceleration + rollingResistance else -deceleration - rollingResistance) - speed * 0.045f
+            val brakeForce = if (speed >= 0f) brake * 38f else -brake * 38f
+            val rollingForce = if (speed > 0.1f) rollingResistance else if (speed < -0.1f) -rollingResistance else 0f
+            val acceleration = torque - brakeForce - rollingForce - speed * 0.045f
             speed = (speed + acceleration * dt).coerceIn(-55f, 230f)
             if (abs(speed) < 0.15f && (gear == "P" || gear == "N" || brake > 0.8f)) speed = 0f
 
